@@ -1,6 +1,6 @@
 import { AsyncOnce, filterNils, PromiseResolveType, UnreachableException } from 'ameo-utils';
 import { useWindowSize } from 'ameo-utils/util/react';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useEffect } from 'react';
 import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -23,6 +23,8 @@ interface RelatedArtistsGraphProps {
   mobile: boolean;
   fullHeight?: boolean;
 }
+
+export const WEBGL2_UNSUPPORTED_MSG = 'WebGL2 not supported';
 
 const WebColaModule = new AsyncOnce(() => import('webcola'));
 const RelatedArtistsGraphCanvasRendererModule = new AsyncOnce(() =>
@@ -383,6 +385,7 @@ const RelatedArtistsGraphInner: React.FC<RelatedArtistsGraphProps> = ({
     latestRelatedArtists.current = relatedArtists;
   }, [relatedArtists]);
   const inst = useRef<RelatedArtistsRenderer | null>(null);
+  const [webGL2Unsupported, setWebGL2Unsupported] = useState(false);
   useEffect(() => {
     modules.current.then(([webcola, RelatedArtistsGraphCanvasRenderer]) => {
       if (!canvas.current) {
@@ -393,15 +396,23 @@ const RelatedArtistsGraphInner: React.FC<RelatedArtistsGraphProps> = ({
         return;
       }
 
-      inst.current = new RelatedArtistsRenderer(
-        webcola,
-        RelatedArtistsGraphCanvasRenderer,
-        width,
-        height,
-        canvas.current,
-        latestRelatedArtists.current,
-        mobile
-      );
+      try {
+        inst.current = new RelatedArtistsRenderer(
+          webcola,
+          RelatedArtistsGraphCanvasRenderer,
+          width,
+          height,
+          canvas.current,
+          latestRelatedArtists.current,
+          mobile
+        );
+      } catch (err) {
+        if (err instanceof Error && err.message === WEBGL2_UNSUPPORTED_MSG) {
+          setWebGL2Unsupported(true);
+          return;
+        }
+        throw err;
+      }
     });
   }, [height, width, mobile]);
   useEffect(() => {
@@ -418,6 +429,14 @@ const RelatedArtistsGraphInner: React.FC<RelatedArtistsGraphProps> = ({
 
     inst.current?.setRelatedArtists(relatedArtists);
   }, [relatedArtists]);
+
+  if (webGL2Unsupported) {
+    return (
+      <div className="related-artists-graph" style={style}>
+        The related artists graph requires WebGL2, which isn&apos;t available in this browser.
+      </div>
+    );
+  }
 
   return (
     <div className="related-artists-graph" style={style}>

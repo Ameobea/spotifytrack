@@ -57,7 +57,7 @@ const TopContent: React.FC<TopContentProps> = ({
     return <Loading style={{ height: 300, marginTop: 140 }} />;
   }
 
-  if (!R.isEmpty(artistStats.topTracks) && !R.isEmpty(artistStats.popularityHistory)) {
+  if (!R.isEmpty(artistStats.popularityHistory)) {
     return (
       <>
         <p>Top genres:</p>

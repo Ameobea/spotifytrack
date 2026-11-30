@@ -511,7 +511,7 @@ pub(crate) async fn oauth_cb(
     token_data: &State<Mutex<SpotifyTokenData>>,
     update_buffer: &State<Arc<UpdateBuffer>>,
     error: Option<&str>,
-    code: &str,
+    code: Option<&str>,
     state: Option<&str>,
     user_agent: UserAgent,
     client_ip: ClientIP,
@@ -524,6 +524,9 @@ pub(crate) async fn oauth_cb(
         error!("Error during Oauth authorization process: {error:?}");
         return Err("An error occured while authenticating with Spotify.".to_owned());
     }
+    let Some(code) = code else {
+        return Err("Missing `code` param in Oauth callback.".to_owned());
+    };
 
     let oauth_cb_url = crate::conf::CONF.get_absolute_oauth_cb_uri();
 

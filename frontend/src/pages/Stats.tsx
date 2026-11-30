@@ -456,7 +456,6 @@ const Stats: React.FC = () => {
         artists: mapObj(artists as any as { [key: string]: { id: string }[] }, (artists) =>
           artists.map(R.prop('id'))
         ) as any,
-        artistStats: {},
       })
     );
   }, [fetchedUserStats, username]);

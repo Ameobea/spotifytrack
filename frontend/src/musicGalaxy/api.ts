@@ -1,5 +1,4 @@
 import { API_BASE_URL } from 'src/conf';
-import { getSentry } from 'src/sentry';
 import { delay, retryRequest } from 'src/util2';
 
 export const getArtistDataByInternalIDs = (internalIDs: number[]): Promise<(string | null)[]> =>
@@ -30,49 +29,39 @@ export const getArtistRelationshipsByInternalIDs = (internalIDs: number[]): Prom
     return res.arrayBuffer();
   });
 
-export const getArtistRelationshipsChunk = async (
-  chunkIx: number,
-  chunkSize: number
-): Promise<ArrayBuffer> => {
-  for (let i = 0; i < 50; i++) {
-    try {
-      const res = await fetch(
-        `${API_BASE_URL.replace(
-          'spotifytrack.net',
-          'spotifytrack.b-cdn.net'
-        )}/map_artist_relationships_chunk?chunk_ix=${chunkIx}&chunk_size=${chunkSize}&rev=ily`
-      ).then(async (res) => {
-        if (!res.ok) {
-          throw await res.text();
-        }
+const CDN_BASE_URL = API_BASE_URL.replace('spotifytrack.net', 'spotifytrack.b-cdn.net');
+const CDN_ATTEMPTS = 3;
 
-        return res.arrayBuffer();
-      });
-      return res;
+// Intermediate failures log via `console.warn` since `console.error` is forwarded to Sentry
+const fetchArrayBufferWithCdnFallback = async (
+  path: string,
+  attempts = 20
+): Promise<ArrayBuffer> => {
+  for (let i = 0; ; i++) {
+    const url = `${i < CDN_ATTEMPTS ? CDN_BASE_URL : API_BASE_URL}${path}`;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error(`${res.status} ${res.statusText}: ${await res.text()}`);
+      }
+      return await res.arrayBuffer();
     } catch (err) {
-      getSentry()?.captureException(err);
-      console.error(`Failed to fetch artist relationships chunk ix=${i}`);
+      if (i === attempts - 1) {
+        throw new Error(`Failed to fetch ${path} after ${attempts} attempts: ${err}`);
+      }
+      console.warn(`Failed to fetch ${url}, attempt=${i + 1}`, err);
       await delay(1000);
     }
   }
-  throw new Error('Failed to fetch artist relationships after many attempts');
 };
 
-export const fetchPackedArtistPositions = (): Promise<ArrayBuffer> =>
-  retryRequest(() =>
-    fetch(
-      `${API_BASE_URL.replace(
-        'spotifytrack.net',
-        'spotifytrack.b-cdn.net'
-      )}/packed_3d_artist_coords?rev=ily`
-    )
-  ).then(async (res) => {
-    if (!res.ok) {
-      throw await res.text();
-    }
+export const getArtistRelationshipsChunk = (chunkIx: number, chunkSize: number) =>
+  fetchArrayBufferWithCdnFallback(
+    `/map_artist_relationships_chunk?chunk_ix=${chunkIx}&chunk_size=${chunkSize}&rev=ily`
+  );
 
-    return res.arrayBuffer();
-  });
+export const fetchPackedArtistPositions = () =>
+  fetchArrayBufferWithCdnFallback('/packed_3d_artist_coords?rev=ily');
 
 export const getPreviewURLsByInternalID = (internalID: number): Promise<string[] | null> =>
   retryRequest(() => fetch(`${API_BASE_URL}/get_preview_urls_by_internal_id/${internalID}`)).then(

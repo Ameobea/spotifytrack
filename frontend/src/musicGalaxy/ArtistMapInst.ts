@@ -423,9 +423,18 @@ export class ArtistMapInst {
     this.musicManager.startCtx();
 
     if (this.controls.type === 'pointerlock') {
+      if (typeof this.controls.controls.domElement.requestPointerLock !== 'function') {
+        return;
+      }
       const wasLocked = this.isPointerLocked;
       this.isPointerLocked = true;
-      this.controls.controls.lock();
+      try {
+        this.controls.controls.lock();
+      } catch (err) {
+        this.isPointerLocked = wasLocked;
+        console.warn('Failed to acquire pointer lock', err);
+        return;
+      }
       this.scene.add(this.controls.controls.getObject());
 
       if (!wasLocked) {

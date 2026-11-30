@@ -182,10 +182,7 @@ pub(crate) async fn spotify_server_api_request<
 
     let mut start = Instant::now();
     loop {
-        info!(
-            "Hitting Spotify API POST at URL {}, params: {:?}",
-            url, params
-        );
+        info!("Hitting Spotify API POST at URL {url}");
         let res = client
             .post(url)
             .header("Authorization", CONF.get_authorization_header_content())
@@ -353,10 +350,7 @@ pub(crate) async fn refresh_user_token(
     let mut start = Instant::now();
 
     loop {
-        info!(
-            "Hitting Spotify API POST at URL {}, params: {:?}",
-            SPOTIFY_APP_TOKEN_URL, params
-        );
+        info!("Hitting Spotify API POST at URL {SPOTIFY_APP_TOKEN_URL}");
         let res = client
             .post(SPOTIFY_APP_TOKEN_URL)
             .header("Authorization", CONF.get_authorization_header_content())

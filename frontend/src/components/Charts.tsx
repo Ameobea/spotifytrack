@@ -20,7 +20,7 @@ import { categoryChartColors } from 'src/styleConstants';
 
 interface Series {
   seriesName: string;
-  value: [Date, number | null];
+  value?: [Date, number | null];
 }
 
 const splitLineStyle = {
@@ -97,7 +97,12 @@ const InnerLineChart: React.FC<InnerLineChartProps> = ({
         formatter: (series: Series[]) =>
           ReactDOMServer.renderToString(
             <>
-              {series.map(({ seriesName, value: [x, y] }: Series, i) => (
+              {series.map(({ seriesName, value }: Series, i) => {
+                if (!value) {
+                  return null;
+                }
+                const [x, y] = value;
+                return (
                 <>
                   {i === 0 ? (
                     <>
@@ -109,7 +114,8 @@ const InnerLineChart: React.FC<InnerLineChartProps> = ({
                   {R.isNil(y) ? '-' : <strong>{`#${y + 1}`}</strong>}
                   <br />
                 </>
-              ))}
+                );
+              })}
             </>
           ),
         backgroundColor: '#232323',

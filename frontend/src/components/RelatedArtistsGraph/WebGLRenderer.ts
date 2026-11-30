@@ -8,7 +8,12 @@
  */
 import * as conf from './conf';
 import { logEvent } from 'src/eventAnalytics';
-import type { Link, Node, RelatedArtistsRenderer } from './RelatedArtistsGraph';
+import {
+  WEBGL2_UNSUPPORTED_MSG,
+  type Link,
+  type Node,
+  type RelatedArtistsRenderer,
+} from './RelatedArtistsGraph';
 
 const PILL_HALF_H = 12;
 const PILL_RADIUS = 4;
@@ -361,7 +366,7 @@ export default class RelatedArtistsGraphWebGLRenderer {
       premultipliedAlpha: true,
     });
     if (!gl) {
-      throw new Error('WebGL2 not supported');
+      throw new Error(WEBGL2_UNSUPPORTED_MSG);
     }
     this.gl = gl;
 

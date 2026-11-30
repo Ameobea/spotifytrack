@@ -56,7 +56,7 @@ const userStats = {
     }),
     subReducer: (state: UserStatsState, { username, stats }) => ({
       ...state,
-      [username]: stats,
+      [username]: { ...state[username], ...stats },
     }),
   }),
   CLEAR_USER_STATS: buildActionGroup({
